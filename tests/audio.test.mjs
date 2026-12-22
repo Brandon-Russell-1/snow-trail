@@ -105,3 +105,13 @@ test('stop ends a hanging queue', async () => {
   await done;
   assert.deepEqual(log, ['play audio/a.mp3', 'pause']);
 });
+
+test('preload fetches each recorded clip once and survives a failing network', () => {
+  const { player } = rig();
+  const fetched = [];
+  const fetcher = url => { fetched.push(url); return Promise.reject(new Error('offline')); };
+  player.preload(['a', 'x', 'pause', 'b'], fetcher);
+  player.preload(['a', 'c'], fetcher);
+  assert.deepEqual(fetched, ['audio/a.mp3', 'audio/b.mp3', 'audio/c.mp3']);
+  player.preload(['a'], () => { throw new Error('no fetch here'); });
+});

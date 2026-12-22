@@ -1,7 +1,7 @@
 // Every voice clip: id -> the exact text the voice reads.
 import { WORDS, LETTERS, SIGHT, LIVING, EARTH, SHAPES } from '../js/content.js';
 
-export const VOICE_ID = '';   // filled in when the clips are generated
+export const VOICE_ID = 'gPyVBJsWqfJ2ebvj7Pse';   // ElevenLabs "Odette", model eleven_v4   // filled in when the clips are generated
 
 // Best-effort spellings of single sounds. Each sound is also anchored to a key
 // word (KEYWORD) so the child is never relying on the bare sound alone.
@@ -57,7 +57,8 @@ export const CLIPS = [
   ...Object.entries(KEYWORD).map(([k, text]) => ({ id: `kw.${k}`, text })),
   ...LETTERS.map(l => ({ id: `ln.${l.lower}`, text: l.upper })),
   ...SIGHT[2].map(w => ({ id: `sw.${w}`, text: w })),
-  ...Array.from({ length: 50 }, (_, i) => ({ id: `n.${i + 1}`, text: String(i + 1) })),
+  ...Array.from({ length: 100 }, (_, i) => ({ id: `n.${i + 1}`, text: String(i + 1) })),
+  { id: 'n.0', text: 'zero' },
   ...SHAPES.map(s => ({ id: `sh.${s}`, text: s })),
   ...[...LIVING, ...EARTH].map(f => ({ id: f.id, text: f.text })),
 ];
@@ -66,6 +67,6 @@ export const CLIPS = [
 export function staticClipIds() {
   return [
     ...Object.keys(FIXED), ...Object.keys(INTRO).map(k => `intro.${k}`),
-    ...LETTERS.map(l => `ln.${l.lower}`), ...Array.from({ length: 50 }, (_, i) => `n.${i + 1}`),
+    ...LETTERS.map(l => `ln.${l.lower}`), ...Array.from({ length: 101 }, (_, i) => `n.${i}`),
   ];
 }

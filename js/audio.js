@@ -57,7 +57,17 @@ export function createPlayer({ manifest, texts, audio, speak, cancelSpeech, wait
     }
   }
 
-  return { play, stop: halt };
+  // Warm the browser cache so the clips of a prompt play back to back without gaps.
+  const warmed = new Set();
+  function preload(ids, fetcher) {
+    for (const id of ids) {
+      if (!manifest.has(id) || warmed.has(id)) continue;
+      warmed.add(id);
+      try { Promise.resolve(fetcher(`audio/${id}.mp3`)).catch(() => {}); } catch { /* offline: the clip loads when played */ }
+    }
+  }
+
+  return { play, stop: halt, preload };
 }
 
 // Browser wiring.
@@ -80,8 +90,13 @@ export async function browserPlayer() {
   });
   const audio = new Audio();
   audio.preload = 'auto';
-  return createPlayer({
+  const player = createPlayer({
     manifest: new Set(manifest), texts, audio, speak, wait,
     cancelSpeech: () => synth && synth.cancel(),
   });
+  const fetcher = url => fetch(url);
+  const preload = player.preload;
+  player.preload = ids => preload(ids, fetcher);
+  player.preload(['fx.again', 'fx.look', 'fx.yes.1', 'fx.yes.2', 'fx.yes.3', 'fx.yes.4', 'fx.yes.5', 'ui.done']);
+  return player;
 }

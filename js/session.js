@@ -7,8 +7,10 @@ export const WARMUP_ROUNDS = 3;
 const PHONICS = ['rhyme', 'onset', 'final', 'blend', 'letterSound', 'sight'];
 const NUMBERS = ['count', 'numLetter'];
 const BASE = {
-  rhyme: 3, onset: 3, final: 3, blend: 3, letterSound: 3, sight: 3, count: 3, caseMatch: 3,
-  numLetter: 1, living: 1, earth: 1,
+  rhyme: 3, onset: 3, final: 3, blend: 3, letterSound: 3, sight: 3, count: 3,
+  // These three can only land in the one open slot, so they get extra weight there.
+  caseMatch: 6, living: 2, earth: 2,
+  numLetter: 1,
 };
 
 function weight(state, id) {

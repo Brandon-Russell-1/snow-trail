@@ -83,6 +83,10 @@ export const STICKERS = ['26c4', '1f98a', '1f427', '2744', '1f384', '1f381', '2b
   '1f407', '1f989', '1f3bf', '1f514', '1f36a', '1f56f', '1f31f', '1f9e3', '1f98c', '1f9ca', '26f8', '1f3d4',
   '1f43f', '1f308'].map(s => s + '.svg');
 
+// Pictures used by buttons and screens.
+export const UI_IMAGES = ['1f50a', '2699', '1f522', '1f524', '1f3e0', '1f501', '1f9e4', '1f52e', '2b50', '26c4', '1f98a', '1f30d']
+  .map(s => s + '.svg');
+
 export function allImages() {
   const set = new Set();
   WORDS.forEach(w => set.add(w.img));
@@ -91,5 +95,6 @@ export function allImages() {
   set.add(COUNT_IMG);
   PATTERN_IMGS.forEach(p => set.add(p));
   STICKERS.forEach(p => set.add(p));
+  UI_IMAGES.forEach(p => set.add(p));
   return [...set];
 }
