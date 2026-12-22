@@ -22,7 +22,11 @@ async function open(size, query, init) {
   const errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
-  page.on('requestfailed', r => errors.push('failed: ' + r.url()));
+  page.on('requestfailed', r => {
+    // A clip cut short by a tap is an aborted download, which is expected.
+    const why = (r.failure() || {}).errorText || '';
+    if (!(r.url().endsWith('.mp3') && /ABORTED/i.test(why))) errors.push(`failed (${why}): ${r.url()}`);
+  });
   page.on('response', r => { if (r.status() >= 400) errors.push(`${r.status()}: ${r.url()}`); });
   await page.goto(base + query);
   return { page, errors, context };
