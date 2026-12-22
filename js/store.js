@@ -3,7 +3,7 @@ export const KEY = 'snowtrail.v1';
 const RECENT_MAX = 8;
 
 export function newState() {
-  return { v: 1, skills: {}, stickers: 0, days: [] };
+  return { v: 1, skills: {}, stickers: 0, days: [], balls: 0 };
 }
 
 function isObj(x) { return x !== null && typeof x === 'object' && !Array.isArray(x); }
@@ -21,7 +21,9 @@ export function parseState(raw) {
     if (!Number.isInteger(s.stickers) || s.stickers < 0) return newState();
     if (!Array.isArray(s.days) || !s.days.every(d => /^\d{4}-\d{2}-\d{2}$/.test(d))) return newState();
     if (!Object.values(s.skills).every(validSkill)) return newState();
-    return { v: 1, skills: s.skills, stickers: s.stickers, days: [...new Set(s.days)].sort() };
+    const balls = s.balls === undefined ? 0 : s.balls;           // older saves have no snowballs
+    if (![0, 1, 2].includes(balls)) return newState();
+    return { v: 1, skills: s.skills, stickers: s.stickers, days: [...new Set(s.days)].sort(), balls };
   } catch {
     return newState();
   }
@@ -45,6 +47,14 @@ export function recordAnswer(state, skillId, firstTry) {
 export function finishAdventure(state, today) {
   const days = state.days.includes(today) ? state.days : [...state.days, today].sort();
   return { ...state, stickers: state.stickers + 1, days };
+}
+
+// A game picked from the trail earns a snowball; three snowballs make a sticker.
+export function finishGame(state, today) {
+  const days = state.days.includes(today) ? state.days : [...state.days, today].sort();
+  const balls = (state.balls || 0) + 1;
+  const earned = balls >= 3;
+  return { earned, state: { ...state, days, balls: earned ? 0 : balls, stickers: state.stickers + (earned ? 1 : 0) } };
 }
 
 function prevDay(iso) {

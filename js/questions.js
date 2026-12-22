@@ -86,7 +86,7 @@ function letterSound(level, rng) {
   const right = pick(letters, rng);
   const wrong = shuffle(letters.filter(l => l.sound !== right.sound), rng).slice(0, level === 1 ? 2 : 3);
   const show = l => ({ key: l.lower, text: l.lower });
-  return assemble('letterSound', ['q.letterSound', `kw.${right.sound}`, `s.${right.sound}`], show(right), wrong.map(show), rng);
+  return assemble('letterSound', ['q.letterSound', `kw.${right.lower === 'c' ? 'c' : right.sound}`, `s.${right.sound}`], show(right), wrong.map(show), rng);
 }
 
 function sight(level, rng) {

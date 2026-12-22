@@ -45,6 +45,13 @@ const FIXED = {
   'fx.again': 'Try again.', 'fx.look': 'Here it is.',
   'fx.number': 'Number.', 'fx.letter': 'Letter.',
   'ui.home': "Tap the fox to start today's adventure!",
+  'guide.hello': "Hi! I'm Juniper! Pick a place on the trail, or tap me and I'll pick for you!",
+  'guide.where': 'Where do you want to go?',
+  'guide.game': 'Pick a game!',
+  'guide.nice': 'Nice! You earned a snowball.',
+  'area.sounds': 'Sounds', 'area.letters': 'Letters', 'area.words': 'Words', 'area.numbers': 'Numbers',
+  'area.world': 'Our World',
+  'kw.c': 'cup',
   'ui.done': 'You finished the adventure! Here is a new sticker.',
 };
 

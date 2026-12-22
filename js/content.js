@@ -84,7 +84,7 @@ export const STICKERS = ['26c4', '1f98a', '1f427', '2744', '1f384', '1f381', '2b
   '1f43f', '1f308'].map(s => s + '.svg');
 
 // Pictures used by buttons and screens.
-export const UI_IMAGES = ['1f50a', '2699', '1f522', '1f524', '1f3e0', '1f501', '1f9e4', '1f52e', '2b50', '26c4', '1f98a', '1f30d']
+export const UI_IMAGES = ['1f50a', '2699', '1f522', '1f524', '1f3e0', '1f501', '1f9e4', '1f52e', '1f442', '1f4d6', '2b50', '26c4', '1f98a', '1f30d']
   .map(s => s + '.svg');
 
 export function allImages() {

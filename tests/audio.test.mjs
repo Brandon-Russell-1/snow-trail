@@ -115,3 +115,22 @@ test('preload fetches each recorded clip once and survives a failing network', (
   assert.deepEqual(fetched, ['audio/a.mp3', 'audio/b.mp3', 'audio/c.mp3']);
   player.preload(['a'], () => { throw new Error('no fetch here'); });
 });
+
+test('reports when the voice starts and stops talking', async () => {
+  const talk = [];
+  const { player } = rigTalk(talk);
+  await player.play(['a', 'b']);
+  assert.deepEqual(talk, [true, false]);
+  const p = player.play(['a']);
+  player.stop();
+  await p;
+  assert.equal(talk[talk.length - 1], false);
+  assert.equal(talk.filter(Boolean).length, 2);
+});
+
+function rigTalk(talk) {
+  const audio = { src: '', onended: null, onerror: null, pause() {},
+    play() { queueMicrotask(() => this.onended && this.onended()); return Promise.resolve(); } };
+  return { player: createPlayer({ manifest: new Set(['a', 'b']), texts: {}, audio, speak: async () => {},
+    cancelSpeech: () => {}, wait: () => new Promise(() => {}), onTalk: on => talk.push(on) }) };
+}

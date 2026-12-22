@@ -52,14 +52,14 @@ async function assertFits(page, label) {
   assert.deepEqual(bad, [], label);
 }
 
-async function playAdventure(page, { wrongEvery = 0, shots = null } = {}) {
-  await page.click('#start', { force: true });
+async function playAdventure(page, { wrongEvery = 0, shots = null, start = '#start' } = {}) {
+  await page.click(start, { force: true });
   let steps = 0;
   const seen = new Set();
   for (;;) {
-    await page.waitForFunction(() => document.querySelector('#globe') ||
+    await page.waitForFunction(() => document.querySelector('#globe') || document.querySelector('#area') ||
       (window.__test && window.__test.hint() && !window.__test.hint().hasAttribute('data-tapped')), null, { timeout: 30000 });
-    if (await page.$('#globe')) break;
+    if (await page.$('#globe') || await page.$('#area')) break;
     assert.ok(++steps < 400, 'adventure never ended');
     await assertFits(page, `step ${steps}`);
     const kind = await page.evaluate(() => {
@@ -135,6 +135,48 @@ await check('six adventures in a row', async () => {
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+for (const size of [[600, 1024], [1024, 600], [1024, 768]]) {
+  await check(`trail: pick a stop, pick games, three snowballs make a sticker (${size.join('x')})`, async () => {
+    const { page, errors, context } = await open(size, '?test=1&seed=5');
+    await page.waitForSelector('#start');
+    assert.equal(await page.locator('.stop').count(), 5);
+    await assertFits(page, 'trail home');
+    // Stops and Juniper must not sit on top of each other.
+    const overlap = await page.evaluate(() => {
+      const boxes = [...document.querySelectorAll('.stop, #start, .gear, .home-top .pill, .title')].map(n => [n.id || n.className, n.getBoundingClientRect()]);
+      const out = [];
+      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+        const [a, b] = [boxes[i][1], boxes[j][1]];
+        if (a.left < b.right - 2 && b.left < a.right - 2 && a.top < b.bottom - 2 && b.top < a.bottom - 2) out.push(boxes[i][0] + ' / ' + boxes[j][0]);
+      }
+      return out;
+    });
+    assert.deepEqual(overlap, []);
+    if (SHOTS) await page.screenshot({ path: `.superpowers/shots/trail-${size.join('x')}.png` });
+    await page.click('#stop-letters');
+    await page.waitForSelector('#area');
+    await assertFits(page, 'stop screen');
+    assert.equal(await page.locator('.game-card').count(), 2);
+    if (SHOTS) await page.screenshot({ path: `.superpowers/shots/stop-${size.join('x')}.png` });
+    for (let i = 1; i <= 3; i++) {
+      await playAdventure(page, { start: i % 2 ? '#game-letterSound' : '#game-caseMatch' });
+      const saved = JSON.parse(await page.evaluate(() => localStorage.getItem('snowtrail.v1')));
+      assert.equal(saved.balls, i % 3);
+      assert.equal(saved.stickers, i === 3 ? 1 : 0);
+      if (i < 3) assert.equal(await page.locator('#balls .ball.on').count(), i);
+    }
+    assert.ok(await page.$('#globe'), 'third game did not show the sticker globe');
+    await page.click('#home-btn');
+    await page.waitForSelector('#stop-world');
+    await page.click('#stop-world');
+    await page.waitForSelector('#game-earth');
+    await page.click('#home-btn');
+    await page.waitForSelector('#start');
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+}
 
 await check('corrupt saved data starts fresh', async () => {
   const { page, errors, context } = await open([768, 1024], '?test=1', () => localStorage.setItem('snowtrail.v1', '{'));

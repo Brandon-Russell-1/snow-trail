@@ -47,3 +47,25 @@ test('localDate uses local calendar', () => {
   assert.equal(localDate(new Date(2026, 11, 23, 23, 59)), '2026-12-23');
   assert.equal(localDate(new Date(2027, 0, 1, 0, 1)), '2027-01-01');
 });
+
+import { finishGame } from '../js/store.js';
+
+test('every third picked game earns a sticker, and any game counts the day', () => {
+  let s = newState(), r;
+  r = finishGame(s, '2026-12-23'); s = r.state;
+  assert.equal(r.earned, false); assert.equal(s.balls, 1); assert.equal(s.stickers, 0);
+  assert.deepEqual(s.days, ['2026-12-23']);
+  r = finishGame(s, '2026-12-23'); s = r.state;
+  assert.equal(r.earned, false); assert.equal(s.balls, 2);
+  r = finishGame(s, '2026-12-24'); s = r.state;
+  assert.equal(r.earned, true); assert.equal(s.balls, 0); assert.equal(s.stickers, 1);
+  assert.deepEqual(s.days, ['2026-12-23', '2026-12-24']);
+});
+
+test('saved data from before snowballs existed still loads, and bad snowball counts reset', () => {
+  const old = JSON.stringify({ v: 1, skills: {}, stickers: 4, days: ['2026-12-23'] });
+  assert.equal(parseState(old).stickers, 4);
+  assert.equal(parseState(old).balls, 0);
+  assert.deepEqual(parseState(JSON.stringify({ v: 1, skills: {}, stickers: 4, days: [], balls: 9 })), newState());
+  assert.equal(parseState(JSON.stringify({ v: 1, skills: {}, stickers: 4, days: [], balls: 2 })).balls, 2);
+});
