@@ -63,7 +63,8 @@ function soundPosition(skill, field, level, rng) {
   const sound = pick(sounds, rng);
   const right = pick(WORDS.filter(w => w[field] === sound), rng);
   const wrong = distractors(level, w => w[field] !== sound && w.id !== right.id, rng);
-  return assemble(skill, [`q.${skill}`, `s.${sound}`], pic(right), wrong.map(pic), rng, { nameChoices: true });
+  const prompt = skill === 'onset' ? ['q.onset', `kw.${sound}`, `s.${sound}`] : [`q.${skill}`, `s.${sound}`];
+  return assemble(skill, prompt, pic(right), wrong.map(pic), rng, { nameChoices: true });
 }
 
 function blend(level, rng) {
@@ -85,7 +86,7 @@ function letterSound(level, rng) {
   const right = pick(letters, rng);
   const wrong = shuffle(letters.filter(l => l.sound !== right.sound), rng).slice(0, level === 1 ? 2 : 3);
   const show = l => ({ key: l.lower, text: l.lower });
-  return assemble('letterSound', ['q.letterSound', `s.${right.sound}`], show(right), wrong.map(show), rng);
+  return assemble('letterSound', ['q.letterSound', `kw.${right.sound}`, `s.${right.sound}`], show(right), wrong.map(show), rng);
 }
 
 function sight(level, rng) {
