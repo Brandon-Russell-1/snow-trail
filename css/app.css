@@ -14,7 +14,7 @@ body {
   -webkit-user-select: none; user-select: none; touch-action: manipulation;
 }
 #sky {
-  position: fixed; inset: 0; z-index: 0;
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 0;
   background:
     radial-gradient(120% 46% at 20% 112%, #cfe4f6 0 55%, transparent 56%),
     radial-gradient(120% 42% at 85% 116%, #b7d5ef 0 55%, transparent 56%),
@@ -26,7 +26,7 @@ body {
     radial-gradient(2px 2px at 93% 7%, #fff 50%, transparent 51%),
     linear-gradient(180deg, var(--night) 0%, var(--dusk) 55%, #9cc8ee 100%);
 }
-#app { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column;
+#app { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1; display: flex; flex-direction: column;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
 img { -webkit-user-drag: none; pointer-events: none; }

@@ -8,7 +8,7 @@ import { browserPlayer } from './audio.js';
 import { runGame as runChoiceGame } from './round.js';
 import { runGame as runMittenGame } from './games/mitten.js';
 import { renderParent } from './parent.js';
-import { el, pic, foxSvg, sleep } from './ui.js';
+import { el, pic, foxSvg, sleep, swap } from './ui.js';
 
 const params = new URLSearchParams(location.search);
 const TEST = params.has('test');
@@ -18,6 +18,7 @@ const silent = { play: async () => {}, stop() {}, preload() {} };
 
 let state = load();
 let player = silent;
+let holdTimer = null;                 // the grown-up gear's press-and-hold timer
 let nav = 0;                          // bumps on every screen change; stale async work checks it
 
 const INTRO_ICON = {
@@ -28,6 +29,7 @@ const INTRO_ICON = {
 
 function go(screen) {
   nav++;
+  clearTimeout(holdTimer);
   player.stop();
   window.__test = null;
   screen();
@@ -37,17 +39,17 @@ function go(screen) {
 function home() {
   const n = streak(state, localDate(new Date()));
   const gear = el('button', { class: 'gear', 'aria-label': 'Grown-ups: press and hold' }, pic('2699.svg'));
-  let hold = null;
   const startHold = () => {
     gear.classList.add('holding');
-    hold = setTimeout(() => go(parent), 2000);
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => go(parent), 2000);
   };
-  const endHold = () => { gear.classList.remove('holding'); clearTimeout(hold); };
+  const endHold = () => { gear.classList.remove('holding'); clearTimeout(holdTimer); };
   gear.addEventListener('pointerdown', startHold);
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => gear.addEventListener(e, endHold));
   gear.addEventListener('contextmenu', e => e.preventDefault());
 
-  app.replaceChildren(el('div', { class: 'home' },
+  swap(app, el('div', { class: 'home' },
     el('h1', { class: 'title', text: 'Snow Trail' }),
     el('button', { class: 'fox-btn', id: 'start', 'aria-label': "Start today's adventure", onclick: () => go(adventure) }, foxSvg()),
     el('div', { class: 'home-row' },
@@ -69,7 +71,7 @@ async function adventure() {
   const pips = el('div', { class: 'pips' });
   const stage = el('div', { class: 'stage' });
   let replay = () => {};
-  app.replaceChildren(
+  swap(app, 
     el('div', { class: 'top' },
       el('button', { class: 'icon-btn', id: 'home-btn', 'aria-label': 'Home', onclick: () => go(home) }, pic('1f3e0.svg')),
       el('div', { class: 'dots' }, dots),
@@ -80,7 +82,7 @@ async function adventure() {
     stage, player, rng, alive,
     pause: ms => (TEST ? Promise.resolve() : sleep(ms)),
     setReplay: fn => { replay = fn; },
-    setPips: (done, total) => pips.replaceChildren(
+    setPips: (done, total) => swap(pips, 
       ...Array.from({ length: total }, (_, i) => el('div', { class: 'pip' + (i < done ? ' done' : '') }))),
     onAnswer: (skill, firstTry) => { state = recordAnswer(state, skill, firstTry); save(state); },
   };
@@ -89,9 +91,9 @@ async function adventure() {
   for (let g = 0; g < games.length; g++) {
     const skill = games[g];
     dots.forEach((d, i) => { d.className = 'dot' + (i < g ? ' done' : i === g ? ' now' : ''); });
-    pips.replaceChildren();
+    swap(pips);
     replay = () => player.play([`intro.${skill}`]);
-    stage.replaceChildren(el('div', { class: 'intro' },
+    swap(stage, el('div', { class: 'intro' },
       el('div', { class: 'intro-card' }, pic(INTRO_ICON[skill]))));
     await player.play([`intro.${skill}`]);
     await ctx.pause(500);
@@ -126,7 +128,7 @@ function reward(justEarned) {
     globe.append(s);
   }
   const n = streak(state, localDate(new Date()));
-  app.replaceChildren(
+  swap(app, 
     el('div', { class: 'top' },
       el('button', { class: 'icon-btn', id: 'home-btn', 'aria-label': 'Home', onclick: () => go(home) }, pic('1f3e0.svg')),
       el('div', { class: 'streak', id: 'streak' }, ...Array.from({ length: Math.min(n, 7) }, () => pic('2b50.svg')),

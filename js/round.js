@@ -3,7 +3,7 @@ import { createRound } from './round-core.js';
 import { makeQuestion } from './questions.js';
 import { countSource } from './games/count.js';
 import { sortSource } from './games/sort.js';
-import { el, pic, starBurst } from './ui.js';
+import { el, pic, starBurst, swap } from './ui.js';
 
 // A function that hands out the next question for a game.
 export function sourceFor(skill, level, rng, rounds) {
@@ -96,7 +96,7 @@ export function playRound(ctx, q) {
     const node = el('div', { class: 'round' },
       showArea(q.show),
       el('div', { class: `choices n${cols}`, style: `--cols:${cols}` }, cards));
-    ctx.stage.replaceChildren(node);
+    swap(ctx.stage, node);
     ctx.setReplay(speakPrompt);
     if (ctx.player.preload) ctx.player.preload([...q.prompt, ...(q.after || []), ...q.choices.map(c => c.say).filter(Boolean)]);
     window.__test = { hint: () => cards[q.answer] };

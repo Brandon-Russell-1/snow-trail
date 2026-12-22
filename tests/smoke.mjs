@@ -164,6 +164,17 @@ await check('home button leaves a game cleanly', async () => {
   await context.close();
 });
 
+await check('a finger resting on the gear does not pull the grown-up page into a game', async () => {
+  const { page, errors, context } = await open([1024, 768], '?test=1');
+  await page.waitForSelector('.gear');
+  await page.dispatchEvent('.gear', 'pointerdown');
+  await page.click('#start', { force: true });
+  await page.waitForTimeout(2600);
+  assert.equal(await page.$('#parent'), null, 'grown-up page replaced the game');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 await check('grown-up page opens by holding the gear, lists skills and clips', async () => {
   const { page, errors, context } = await open([768, 1024], '?test=1');
   await page.waitForSelector('.gear');

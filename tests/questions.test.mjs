@@ -135,3 +135,30 @@ test('every img file exists', () => {
   const missing = allImages().filter(f => !fs.existsSync(new URL('../img/' + f, import.meta.url)));
   assert.deepEqual(missing, []);
 });
+
+test('last-sound questions only show words whose last sound is unambiguous', () => {
+  for (const level of [1, 2, 3]) for (let i = 0; i < 2000; i++) {
+    const q = makeQuestion('final', level, mulberry32(i));
+    assert.deepEqual(q.choices.filter(c => by[c.key].final === null).map(c => c.key), []);
+  }
+});
+
+test('blend names its pictures whenever it shows pictures', () => {
+  for (let i = 0; i < 50; i++) {
+    assert.equal(makeQuestion('blend', 1, mulberry32(i)).nameChoices, true);
+    assert.equal(makeQuestion('blend', 2, mulberry32(i)).nameChoices, true);
+    assert.equal(makeQuestion('blend', 3, mulberry32(i)).nameChoices, false);
+  }
+});
+
+test('code avoids features that older tablets lack', () => {
+  const read = dir => fs.readdirSync(new URL(dir, import.meta.url), { recursive: true })
+    .filter(f => /\.(js|css)$/.test(f)).map(f => [f, fs.readFileSync(new URL(dir + f, import.meta.url), 'utf8')]);
+  const bad = [];
+  for (const [f, src] of [...read('../js/'), ...read('../css/')]) {
+    if (/\|\|=|\?\?=|&&=/.test(src)) bad.push(f + ': logical assignment');
+    if (/\.replaceChildren\(/.test(src)) bad.push(f + ': replaceChildren');
+    if (/\binset\s*:/.test(src)) bad.push(f + ': inset');
+  }
+  assert.deepEqual(bad, []);
+});

@@ -1,6 +1,6 @@
 // Mitten Match screen: tap a capital-letter mitten, then its lowercase partner.
 import { mittenDeal, createMitten } from './mitten-core.js';
-import { el, pic, starBurst } from '../ui.js';
+import { el, pic, starBurst, swap } from '../ui.js';
 
 function playDeal(ctx, deal) {
   return new Promise(resolve => {
@@ -42,7 +42,7 @@ function playDeal(ctx, deal) {
       ctx.player.play([name, 'fx.again']);
     }
 
-    ctx.stage.replaceChildren(el('div', { class: 'mittens' },
+    swap(ctx.stage, el('div', { class: 'mittens' },
       el('div', { class: 'mitten-row' }, deal.upper.map(l => mitten('upper', l))),
       el('div', { class: 'mitten-row' }, deal.lower.map(l => mitten('lower', l)))));
     ctx.setReplay(() => ctx.player.play(['q.mitten']));

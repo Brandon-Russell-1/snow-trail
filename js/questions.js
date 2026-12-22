@@ -49,7 +49,7 @@ function distractors(n, ok, rng, prefer = () => false) {
 
 function rhyme(level, rng) {
   const families = {};
-  WORDS.forEach(w => (families[w.rime] ||= []).push(w));
+  WORDS.forEach(w => { (families[w.rime] = families[w.rime] || []).push(w); });
   const fam = pick(Object.values(families).filter(f => f.length >= 2), rng);
   const [word, right] = shuffle(fam, rng);
   const n = level === 1 ? 1 : 2;
@@ -62,7 +62,7 @@ function soundPosition(skill, field, level, rng) {
   const sounds = [...new Set(WORDS.map(w => w[field]).filter(Boolean))];
   const sound = pick(sounds, rng);
   const right = pick(WORDS.filter(w => w[field] === sound), rng);
-  const wrong = distractors(level, w => w[field] !== sound && w.id !== right.id, rng);
+  const wrong = distractors(level, w => w[field] && w[field] !== sound && w.id !== right.id, rng);
   const prompt = skill === 'onset' ? ['q.onset', `kw.${sound}`, `s.${sound}`] : [`q.${skill}`, `s.${sound}`];
   return assemble(skill, prompt, pic(right), wrong.map(pic), rng, { nameChoices: true });
 }
@@ -77,7 +77,7 @@ function blend(level, rng) {
     .slice(0, n);
   const show = level === 3 ? w => ({ key: w.id, text: w.id }) : pic;
   return assemble('blend', ['q.blend', `s.${right.onset}`, 'pause', `r.${right.rime}`],
-    show(right), wrong.map(show), rng, { nameChoices: level === 1, after: [`w.${right.id}`] });
+    show(right), wrong.map(show), rng, { nameChoices: level < 3, after: [`w.${right.id}`] });
 }
 const near = (w, target) => Number(w.id[0] === target.id[0]) + Number(w.rime === target.rime);
 

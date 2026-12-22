@@ -2,7 +2,7 @@
 // way to listen to every voice clip.
 import { summarize } from './parent-core.js';
 import { streak, localDate } from './store.js';
-import { el } from './ui.js';
+import { el, swap } from './ui.js';
 
 const FLAG_TEXT = { stuck: 'Needs help', ok: 'Coming along', strong: 'Strong', new: 'Not enough yet' };
 
@@ -65,7 +65,7 @@ export async function renderParent(app, { state, player, onBack, onReset }) {
 
     el('h2', { text: 'Credits' }),
     el('p', { text: 'Voice generated with ElevenLabs. Pictures: Twemoji by Twitter and contributors, CC-BY 4.0. Font: Andika by SIL International, Open Font License.' }));
-  app.replaceChildren(page);
+  swap(app, page);
 
   const get = async (url, fallback) => {
     try { const r = await fetch(url); return r.ok ? await r.json() : fallback; } catch { return fallback; }
@@ -73,7 +73,7 @@ export async function renderParent(app, { state, player, onBack, onReset }) {
   const [texts, manifest] = await Promise.all([get('audio/texts.json', {}), get('audio/manifest.json', [])]);
   const recorded = new Set(manifest);
   const ids = Object.keys(texts);
-  clipsBox.replaceChildren(...GROUPS.flatMap(([title, match]) => {
+  swap(clipsBox, ...GROUPS.flatMap(([title, match]) => {
     const mine = ids.filter(match);
     if (!mine.length) return [];
     return [

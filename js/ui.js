@@ -13,6 +13,12 @@ export function el(tag, props = {}, ...kids) {
   return node;
 }
 
+// Replace everything inside a node (older tablets have no replaceChildren).
+export function swap(node, ...kids) {
+  while (node.firstChild) node.removeChild(node.firstChild);
+  for (const kid of kids.flat()) if (kid) node.append(kid);
+}
+
 export const pic = (file, cls) => el('img', { src: `img/${file}`, alt: '', class: cls, draggable: 'false' });
 
 export const sleep = ms => new Promise(r => setTimeout(r, ms));

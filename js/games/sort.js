@@ -4,7 +4,7 @@ import { shuffle, pick } from '../questions.js';
 const DIGITS = '0123456789'.split('');
 // O, o, l and I are left out: on screen they can be identical to 0 and 1.
 const CAPITALS = 'ABCDEFGHJKMNPQRSTUVWXYZ'.split('');
-// Pairs he is likely to mix up (the report card noted 9 read as "P").
+// Numbers and letters that are easy to mix up, such as 9 and P.
 const LOOKALIKE_NUMBERS = ['9', '6', '5', '2', '7', '3', '8'];
 const LOOKALIKE_LETTERS = ['P', 'b', 'd', 'q', 'S', 'Z', 'L', 'E', 'B', 'g'];
 
