@@ -52,6 +52,12 @@ const FIXED = {
   'area.sounds': 'Sounds', 'area.letters': 'Letters', 'area.words': 'Words', 'area.numbers': 'Numbers',
   'area.world': 'Our World',
   'kw.c': 'cup',
+  // Not recorded yet (the tablet's own voice reads these until they are).
+  'guide.fort': 'This is your snow fort! Win coins in the games, then tap something to buy it.',
+  'guide.locked': 'Earn more stars to open this place!',
+  'guide.hatch': 'Your egg hatched! A new friend lives in your fort.',
+  'guide.gift': 'A present for you!',
+  'intro.peak': 'Star Peak!', 'intro.pond': 'Ice Pond!',
   'ui.done': 'You finished the adventure! Here is a new sticker.',
 };
 

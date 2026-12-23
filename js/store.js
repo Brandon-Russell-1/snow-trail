@@ -1,9 +1,28 @@
 // Progress state: pure updates plus load/save.
+import { ITEMS, PETS, hatchNeed } from './fort-core.js';
+
 export const KEY = 'snowtrail.v1';
 const RECENT_MAX = 8;
 
 export function newState() {
-  return { v: 1, skills: {}, stickers: 0, days: [], balls: 0 };
+  return { v: 1, skills: {}, stickers: 0, days: [], balls: 0, ...extras({}) };
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const strings = x => (Array.isArray(x) && x.every(v => typeof v === 'string') ? [...new Set(x)] : []);
+
+// Coins, fort, hat, pets, egg, daily gift, opened bonus stops. Anything missing
+// or damaged falls back to empty, so an older save keeps its levels.
+function extras(s) {
+  return {
+    coins: Number.isInteger(s.coins) && s.coins > 0 ? s.coins : 0,
+    owned: strings(s.owned),
+    hat: typeof s.hat === 'string' ? s.hat : null,
+    pets: strings(s.pets),
+    egg: Number.isInteger(s.egg) && s.egg > 0 ? s.egg : 0,
+    gift: typeof s.gift === 'string' && DAY.test(s.gift) ? s.gift : null,
+    open: strings(s.open),
+  };
 }
 
 function isObj(x) { return x !== null && typeof x === 'object' && !Array.isArray(x); }
@@ -23,7 +42,7 @@ export function parseState(raw) {
     if (!Object.values(s.skills).every(validSkill)) return newState();
     const balls = s.balls === undefined ? 0 : s.balls;           // older saves have no snowballs
     if (![0, 1, 2].includes(balls)) return newState();
-    return { v: 1, skills: s.skills, stickers: s.stickers, days: [...new Set(s.days)].sort(), balls };
+    return { v: 1, skills: s.skills, stickers: s.stickers, days: [...new Set(s.days)].sort(), balls, ...extras(s) };
   } catch {
     return newState();
   }
@@ -55,6 +74,43 @@ export function finishGame(state, today) {
   const balls = (state.balls || 0) + 1;
   const earned = balls >= 3;
   return { earned, state: { ...state, days, balls: earned ? 0 : balls, stickers: state.stickers + (earned ? 1 : 0) } };
+}
+
+export function earn(state, n) {
+  return { ...state, coins: Math.max(0, state.coins + n) };
+}
+
+export function buy(state, item) {
+  if (state.owned.includes(item.id) || state.coins < item.price) return { ok: false, state };
+  const next = { ...state, coins: state.coins - item.price, owned: [...state.owned, item.id] };
+  return { ok: true, state: item.kind === 'hat' ? { ...next, hat: item.id } : next };
+}
+
+// Put on a hat he owns, or take it off with null.
+export function wear(state, hatId) {
+  if (hatId === null) return { ...state, hat: null };
+  const item = ITEMS.find(i => i.id === hatId);
+  if (!item || item.kind !== 'hat' || !state.owned.includes(hatId)) return state;
+  return { ...state, hat: hatId };
+}
+
+export function claimGift(state, today, rng) {
+  if (state.gift === today) return { coins: 0, state };
+  const coins = 10 + Math.floor(rng() * 10);
+  return { coins, state: { ...state, gift: today, coins: state.coins + coins } };
+}
+
+// Every finished game warms the egg; when it is ready the next pet hatches.
+export function eggTick(state) {
+  if (state.pets.length >= PETS.length) return { hatched: null, state };
+  const egg = state.egg + 1;
+  if (egg < hatchNeed(state.pets.length)) return { hatched: null, state: { ...state, egg } };
+  const pet = PETS.find(p => !state.pets.includes(p));
+  return { hatched: pet, state: { ...state, egg: 0, pets: [...state.pets, pet] } };
+}
+
+export function openBonus(state, ids) {
+  return { ...state, open: [...new Set([...state.open, ...ids])] };
 }
 
 function prevDay(iso) {

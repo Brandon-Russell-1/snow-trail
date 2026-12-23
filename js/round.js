@@ -3,7 +3,7 @@ import { createRound } from './round-core.js';
 import { makeQuestion } from './questions.js';
 import { countSource } from './games/count.js';
 import { sortSource } from './games/sort.js';
-import { el, pic, starBurst, swap } from './ui.js';
+import { el, pic, starBurst, swap, flyTo, guideSvg } from './ui.js';
 
 // A function that hands out the next question for a game.
 export function sourceFor(skill, level, rng, rounds) {
@@ -21,13 +21,14 @@ export function sourceFor(skill, level, rng, rounds) {
   };
 }
 
-function showArea(show) {
+function showArea(show, skin) {
   if (!show) return null;
   if (show.big) return el('div', { class: 'show' }, el('div', { class: 'big', text: show.big }));
   if (show.trail) {
     return el('div', { class: 'show' },
       show.trail.map(n => el('div', { class: 'stone', text: String(n) })),
-      el('div', { class: 'stone next', text: '?' }));
+      // On the ice pond Juniper waits at the end of the path, ready to hop.
+      skin === 'hop' ? el('div', { class: 'stone next hopper' }, guideSvg(show.hat)) : el('div', { class: 'stone next', text: '?' }));
   }
   return el('div', { class: 'show' + (show.next ? '' : ' count') },
     show.imgs.map(f => pic(f)),
@@ -42,12 +43,17 @@ function choiceCard(choice, i) {
 }
 
 // Plays one question; resolves once it has been answered and praised.
-// ctx: { stage, player, rng, onAnswer(skill, firstTry), pause(ms), setReplay(fn), alive() }
-export function playRound(ctx, q) {
+// ctx: { stage, player, rng, onAnswer(skill, firstTry, card), pause(ms), setReplay(fn), alive(), sfx(name), hat }
+// skin: 'cards' (tap a card), 'throw' (a snowball flies at the target), 'hop' (Juniper hops to the ice floe).
+export function playRound(ctx, q, skin = 'cards') {
+  if (skin === 'hop' && !(q.show && q.show.trail)) skin = 'cards';
+  if (q.show && q.show.trail) q = { ...q, show: { ...q.show, hat: ctx.hat } };
   return new Promise(resolve => {
     let epoch = 0;                                      // bumps to cancel a prompt that is mid-way
     const cards = q.choices.map(choiceCard);
-    const round = createRound({ question: q, onDone: ({ firstTry }) => ctx.onAnswer(q.skill, firstTry) });
+    let tapped = null;
+    const round = createRound({ question: q, onDone: ({ firstTry }) => ctx.onAnswer(q.skill, firstTry, tapped) });
+    let node = null;
 
     const speakPrompt = async () => {
       const mine = ++epoch;
@@ -64,14 +70,39 @@ export function playRound(ctx, q) {
     };
 
     const onTap = async i => {
+      tapped = cards[i];
       const result = round.tap(i);
       if (result === 'ignored') return;
-      epoch++;
+      const mine = ++epoch;
       cards.forEach(c => c.classList.remove('saying'));
+      cards[i].disabled = true;
+      if (result === 'right') cards.forEach(c => { c.disabled = true; });
+      if (skin === 'throw') {
+        // The snowball leaves the bottom of the screen and lands on the target.
+        ctx.player.stop();
+        ctx.sfx('throw');
+        const from = node.getBoundingClientRect();
+        await flyTo(el('div', { class: 'snowball' }),
+          { left: from.left + from.width / 2, top: from.bottom, width: 0, height: 0 }, cards[i].getBoundingClientRect(), 320, ctx.pause);
+        ctx.sfx('splat');
+        if (!ctx.alive()) return;
+      } else if (skin === 'hop' && result === 'right') {
+        ctx.player.stop();
+        const hopper = node.querySelector('.hopper');
+        if (hopper) {
+          ctx.sfx('hop');
+          const from = hopper.getBoundingClientRect();
+          hopper.classList.add('gone');
+          const flyer = el('div', { class: 'hop-fly' }, guideSvg(ctx.hat));
+          await flyTo(flyer, from, cards[i].getBoundingClientRect(), 420, ctx.pause);
+          if (!ctx.alive()) return;
+          cards[i].append(el('div', { class: 'landed' }, guideSvg(ctx.hat)));
+        }
+      }
       if (result === 'wrong') {
         cards[i].classList.add('wrong');
-        cards[i].disabled = true;
-        const mine = epoch;
+        ctx.sfx(skin === 'hop' ? 'splash' : skin === 'throw' ? 'no' : 'wrong');
+        if (mine !== epoch || !ctx.alive()) return;
         await ctx.player.play(['fx.again']);
         if (mine !== epoch || !ctx.alive()) return;
         if (round.shouldReveal) {
@@ -82,8 +113,9 @@ export function playRound(ctx, q) {
         }
         return;
       }
-      cards.forEach(c => { c.disabled = true; c.classList.remove('glow'); });
+      cards.forEach(c => { c.classList.remove('glow'); });
       cards[i].classList.add('right');
+      ctx.sfx('right');
       starBurst(cards[i]);
       const praise = `fx.yes.${1 + Math.floor(ctx.rng() * 5)}`;
       await ctx.player.play([...(q.quietPraise ? [] : [praise]), ...(q.after || [])]);
@@ -93,8 +125,8 @@ export function playRound(ctx, q) {
 
     cards.forEach((c, i) => c.addEventListener('click', () => onTap(i)));
     const cols = q.choices.length;
-    const node = el('div', { class: 'round' },
-      showArea(q.show),
+    node = el('div', { class: `round skin-${skin}` },
+      showArea(q.show, skin),
       el('div', { class: `choices n${cols}`, style: `--cols:${cols}` }, cards));
     swap(ctx.stage, node);
     ctx.setReplay(speakPrompt);
@@ -104,12 +136,13 @@ export function playRound(ctx, q) {
   });
 }
 
-export async function runGame(ctx, skill, level, rounds) {
-  const next = sourceFor(skill, level, ctx.rng, rounds);
+// next: a function handing out questions (defaults to the game's own); skin: how the round looks.
+export async function runGame(ctx, skill, level, rounds, { next = null, skin = 'cards' } = {}) {
+  next = next || sourceFor(skill, level, ctx.rng, rounds);
   for (let i = 0; i < rounds; i++) {
     if (!ctx.alive()) return;
     ctx.setPips(i, rounds);
-    await playRound(ctx, next());
+    await playRound(ctx, next(), skin);
   }
   ctx.setPips(rounds, rounds);
 }
