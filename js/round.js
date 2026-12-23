@@ -115,7 +115,7 @@ export function playRound(ctx, q, skin = 'cards') {
       }
       cards.forEach(c => { c.classList.remove('glow'); });
       cards[i].classList.add('right');
-      ctx.sfx('right');
+      ctx.sfx(q.quietPraise ? 'pop' : 'right');          // no jingle over a clip that teaches something
       starBurst(cards[i]);
       const praise = `fx.yes.${1 + Math.floor(ctx.rng() * 5)}`;
       await ctx.player.play([...(q.quietPraise ? [] : [praise]), ...(q.after || [])]);

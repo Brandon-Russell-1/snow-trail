@@ -247,6 +247,7 @@ await check('a rich fort: everything bought shows, hats go on and off and follow
   assert.equal(await page.locator('#replay-btn image.hat').count(), 1);
   await assertFits(page, 'full fort');
   if (SHOTS) await page.screenshot({ path: '.superpowers/shots/fort-full.png' });
+  await page.waitForTimeout(700);
   await page.evaluate(() => document.getElementById('shop-crown').click());       // take it off
   assert.equal((await savedState(page)).hat, null);
   assert.equal(await page.locator('#replay-btn image.hat').count(), 0);
@@ -312,6 +313,39 @@ for (const size of [[600, 1024], [1024, 600]]) {
     await context.close();
   });
 }
+
+await check('leaving during the coin celebration still keeps the snowball and the day (real timing)', async () => {
+  const { page, errors, context } = await open([1024, 768], '?seed=1');
+  await page.waitForSelector('#stop-numbers');
+  await page.click('#stop-numbers');
+  await page.click('#game-warmup');
+  for (let i = 0; i < 3; i++) {
+    await page.waitForFunction(() => window.__test && window.__test.hint() && !window.__test.hint().hasAttribute('data-tapped'), null, { timeout: 40000 });
+    await page.evaluate(() => { const h = window.__test.hint(); h.setAttribute('data-tapped', ''); h.click(); });
+  }
+  await page.waitForSelector('.intro-card.win', { timeout: 40000 });
+  await page.click('#home-btn');
+  await page.waitForSelector('#area');
+  const s = await savedState(page);
+  assert.deepEqual([s.balls, s.days.length], [1, 1]);
+  assert.equal(await page.locator('#balls .ball.on').count(), 1);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+await check('a double tap on a hat buys it and leaves it on', async () => {
+  const { page, errors, context } = await open([1024, 768], '?test=1', seed({ v: 1, skills: {}, stickers: 0, days: [], balls: 0, coins: 100 }));
+  await page.waitForSelector('#fort-btn');
+  await page.click('#fort-btn');
+  await page.evaluate(() => { document.getElementById('shop-cap').click(); document.getElementById('shop-cap').click(); });
+  const s = await savedState(page);
+  assert.deepEqual([s.owned, s.hat, s.coins], [['cap'], 'cap', 85]);
+  await page.waitForTimeout(700);
+  await page.evaluate(() => document.getElementById('shop-cap').click());       // a later, deliberate tap takes it off
+  assert.equal((await savedState(page)).hat, null);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
 
 await check('a save from before coins existed keeps its levels and stickers', async () => {
   const { page, errors, context } = await open([768, 1024], '?test=1',

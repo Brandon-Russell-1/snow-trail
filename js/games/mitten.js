@@ -33,7 +33,7 @@ function playDeal(ctx, deal) {
         const pair = [nodes.upper[letter.toUpperCase()], nodes.lower[letter.toLowerCase()]];
         pair.forEach(n => { n.classList.add('matched'); n.disabled = true; });
         starBurst(nodes[side][letter]);
-        ctx.sfx('right');
+        ctx.sfx('pop');
         await ctx.player.play([name, `fx.yes.${1 + Math.floor(ctx.rng() * 5)}`]);
         if (game.done) { await ctx.pause(400); resolve(); }
         return;

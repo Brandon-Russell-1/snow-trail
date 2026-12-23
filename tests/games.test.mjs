@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mittenDeal, createMitten } from '../js/games/mitten-core.js';
@@ -130,4 +131,11 @@ test('sort question has fixed number/letter choices and names the item afterward
   assert.deepEqual(qp.after, ['fx.letter', 'ln.p']);
   assert.equal(qp.show.big, 'P');
   for (const d of '0123456789') assert.ok(clipIds.has(sortQuestion({ item: d, kind: 'number' }).after[1]), d);
+});
+
+test('older tablets: snowball targets have a real width, and state animations are not overridden by the entrance animation', () => {
+  const css = fs.readFileSync(new URL('../css/app.css', import.meta.url), 'utf8');
+  const rule = css.match(/\.skin-throw \.card \{[^}]*\}/)[0];
+  assert.ok(!/width: auto/.test(rule), rule);
+  assert.ok(css.indexOf('.round .card { animation: rise') < css.indexOf('.card.wrong {'), 'entrance animation must come before the wrong/right/glow rules');
 });

@@ -27,7 +27,8 @@ let state = load();
 let player = silent;
 let holdTimer = null;                 // the grown-up gear's press-and-hold timer
 let nav = 0;                          // bumps on every screen change; stale async work checks it
-let greeted = false;                  // Juniper introduces herself once per visit
+let greeted = false;
+let justBought = { id: null, until: 0 };   // the second half of a double tap on a new purchase is ignored                  // Juniper introduces herself once per visit
 
 const GAME_ICON = {
   warmup: '2744.svg', rhyme: '1f431.svg', onset: '1f41d.svg', final: '1f41f.svg', blend: '26c4.svg',
@@ -263,7 +264,7 @@ async function play(games, { adventure = false, area = null, bonus = false } = {
       const skill = game === 'pond' ? 'count' : game;
       const level = Math.min(skillState(state, skill).level, MAX_LEVEL[skill]);
       if (skill === 'caseMatch') await runMittenGame(ctx, skill, level);
-      else if (game === 'pond') await runChoiceGame(ctx, skill, level, 12, { skin: 'hop' });
+      else if (game === 'pond') await runChoiceGame(ctx, skill, Math.max(2, level), 12, { skin: 'hop' });
       else await runChoiceGame(ctx, skill, level, skill === 'warmup' ? WARMUP_ROUNDS : ROUNDS, { skin: skinFor(skill) });
       if (!alive()) return;
       state = { ...state, skills: { ...state.skills, [skill]: adjustLevel(skillState(state, skill), MAX_LEVEL[skill]) } };
@@ -285,9 +286,8 @@ async function play(games, { adventure = false, area = null, bonus = false } = {
   swap(stage, el('div', { class: 'intro' }, el('div', { class: 'intro-card win' },
     pic('1fa99.svg'), el('div', { class: 'win-n', text: `+${state.coins + extra - before}` }))));
   payOut(extra, stage);
-  await pause(1900);
-  if (!alive()) return;
 
+  // Record the finish before the celebration, so leaving early loses nothing.
   let next;
   if (adventure) {
     state = finishAdventure(state, today());
@@ -300,6 +300,8 @@ async function play(games, { adventure = false, area = null, bonus = false } = {
       : () => { areaScreen(area, true); player.play(['guide.nice']); };   // back at the stop, with a new snowball
   }
   save(state);
+  await pause(1900);
+  if (!alive()) return;
   go(next);
   if (hatched.length) hatch(hatched[hatched.length - 1]);
 }
@@ -341,8 +343,16 @@ function fort(fresh = null) {
       pic(item.img),
       owned ? pic('2705.svg', 'tick') : el('div', { class: 'price' }, pic('1fa99.svg'), el('span', { text: String(item.price) })));
     btn.addEventListener('click', () => {
+      if (justBought.id === item.id && Date.now() < justBought.until) return;
       if (owned) {
-        if (item.kind === 'hat') { state = wear(state, worn ? null : item.id); save(state); sound.fx('pop'); go(() => fort()); }
+        if (item.kind === 'hat') {
+          state = wear(state, worn ? null : item.id);
+          save(state);
+          sound.fx('pop');
+          const left = document.getElementById('shop').scrollLeft;
+          go(() => fort());
+          document.getElementById('shop').scrollLeft = left;
+        }
         else sound.fx('tap');
         return;
       }
@@ -356,6 +366,7 @@ function fort(fresh = null) {
       save(state);
       sound.fx('buy');
       confetti(26);
+      justBought = { id: item.id, until: Date.now() + 600 };
       const left = document.getElementById('shop').scrollLeft;
       go(() => fort(item.id));
       document.getElementById('shop').scrollLeft = left;
@@ -415,7 +426,10 @@ function parent() {
 // ---------- start ----------
 async function start() {
   snowfall(document.getElementById('sky'));
-  document.addEventListener('pointerdown', () => sound.unlock());
+  ['pointerdown', 'touchend', 'click'].forEach(e => document.addEventListener(e, () => sound.unlock(), true));
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { sound.sleep(); player.stop(); }
+  });
   if (!TEST) {
     try {
       player = await browserPlayer(on => { document.body.classList.toggle('talking', on); sound.duck(on); });

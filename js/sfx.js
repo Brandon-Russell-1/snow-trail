@@ -44,13 +44,13 @@ export function createSound({ silent = false } = {}) {
         master.gain.value = on ? 1 : 0;
         master.connect(ac.destination);
         musicBus = ac.createGain();
-        musicBus.gain.value = 0.5;
+        musicBus.gain.value = ducked ? 0.12 : 0.5;
         musicBus.connect(master);
         noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate);
         const d = noiseBuf.getChannelData(0);
         for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       }
-      if (ac.state === 'suspended') ac.resume();
+      if (ac.state !== 'running') ac.resume();          // also covers iOS 'interrupted'
       if (wantMusic) startLoop();
     } catch { ac = null; }
   }
@@ -91,6 +91,7 @@ export function createSound({ silent = false } = {}) {
   function schedule() {
     if (!ac || !wantMusic) return;
     try {
+      if (nextAt < ac.currentTime) nextAt = ac.currentTime + 0.05;   // timers stalled: skip, never bunch up
       while (nextAt < ac.currentTime + 0.6) {
         const note = TUNE[step % TUNE.length];
         if (note) voice(['sine', 0, 0.5, N[note], N[note], 0.09], nextAt, musicBus);
@@ -113,13 +114,24 @@ export function createSound({ silent = false } = {}) {
     wantMusic = want && !silent;
     if (wantMusic) startLoop();
     else if (timer) { clearInterval(timer); timer = null; }
+    level();
+  }
+
+  // Music level: off at once when a game starts, low under the voice.
+  function level() {
+    if (!ac) return;
+    try { musicBus.gain.setTargetAtTime(!wantMusic ? 0 : ducked ? 0.12 : 0.5, ac.currentTime, 0.06); } catch { /* older browser */ }
+  }
+
+  // The page went to the background: stop making sound until the next tap.
+  function sleep() {
+    try { if (ac && ac.state === 'running') ac.suspend(); } catch { /* nothing to stop */ }
   }
 
   // The tune drops back while the voice is talking.
   function duck(talking) {
     ducked = talking;
-    if (!ac) return;
-    try { musicBus.gain.setTargetAtTime(ducked ? 0.12 : 0.5, ac.currentTime, 0.08); } catch { /* older browser */ }
+    level();
   }
 
   function toggle() {
@@ -129,5 +141,5 @@ export function createSound({ silent = false } = {}) {
     return on;
   }
 
-  return { unlock, fx, music, duck, toggle, get on() { return on; } };
+  return { unlock, fx, music, duck, toggle, sleep, get on() { return on; } };
 }
